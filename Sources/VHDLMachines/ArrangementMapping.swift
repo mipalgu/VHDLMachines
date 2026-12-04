@@ -69,6 +69,7 @@ public struct ArrangementMapping: Equatable, Hashable, Codable, Sendable {
     ///   - mappings: The mappings of signals to the arrangement's interface.
     /// - Warning: Please ensure the mapping destinations correspond to the external signals and clocks of
     /// the arrangement.
+    @inlinable
     public init?(arrangement: Arrangement, with mappings: [VariableMapping]) {
         let variables = arrangement.portVariableNames
         guard mappings.allSatisfy({ variables.contains($0.destination) }) else {
@@ -81,6 +82,7 @@ public struct ArrangementMapping: Equatable, Hashable, Codable, Sendable {
     /// - Parameters:
     ///   - arrangement: The arrangement being mapped.
     ///   - mappings: The mappings of signals to the arrangement's interface.
+    @inlinable
     init(arrangement: Arrangement, mappings: [VariableMapping]) {
         self.arrangement = arrangement
         self.mappings = mappings
@@ -91,7 +93,7 @@ public struct ArrangementMapping: Equatable, Hashable, Codable, Sendable {
 extension Arrangement {
     /// The set of variable names within the arrangements external interface, including clocks and external
     /// signals.
-    var portVariableNames: Set<VariableName> {
+    @inlinable var portVariableNames: Set<VariableName> {
         let clocks = self.clocks.map(\.name)
         let externalSignals = self.externalSignals.map(\.name)
         return Set(clocks + externalSignals)

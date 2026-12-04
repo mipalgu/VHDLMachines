@@ -71,14 +71,6 @@ public struct Arrangement: Equatable, Hashable, Codable, Sendable {
         else {
             return nil
         }
-        var mappingsDictionary: [VariableName: [MachineMapping]] = [:]
-        mappings.forEach { instance, mapping in
-            guard let oldMappings = mappingsDictionary[instance.type] else {
-                mappingsDictionary[instance.type] = [mapping]
-                return
-            }
-            mappingsDictionary[instance.type] = oldMappings + [mapping]
-        }
         self.init(
             machines: mappings,
             externalSignals: externalSignals,
