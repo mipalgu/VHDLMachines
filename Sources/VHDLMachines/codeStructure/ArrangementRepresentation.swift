@@ -81,6 +81,8 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     /// The sub-arrangement representations.
     public let subArrangements: [ArrangementRepresentation]
 
+    // swiftlint:disable function_body_length
+
     /// Create an `ArrangementRepresentation`.
     ///
     /// This initialiser will create a representation for `arrangement` that allows multiple machine
@@ -132,10 +134,10 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
             else {
                 return nil
             }
-            return (
-                $0.key.name,
-                representation
-            )
+            return ($0.key.name, representation)
+        }
+        guard subArrangements.count == arrangement.arrangements.count else {
+            return nil
         }
         let arrangementsDictionary = Dictionary(uniqueKeysWithValues: subArrangements)
         guard
@@ -160,6 +162,8 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
             subArrangements: []
         )
     }
+
+    // swiftlint:enable function_body_length
 
     /// Create an `ArrangementRepresentation`.
     ///
