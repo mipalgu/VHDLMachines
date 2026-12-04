@@ -81,6 +81,9 @@ public protocol ArrangementVHDLRepresentable {
     /// The combined `VHDLFile` of the representation.
     var file: VHDLFile { get }
 
+    /// The sub-arrangement representations.
+    var subArrangements: [any ArrangementVHDLRepresentable] { get }
+
     /// Create an arrangement representation in `VHDL`.
     ///
     /// - Parameters:

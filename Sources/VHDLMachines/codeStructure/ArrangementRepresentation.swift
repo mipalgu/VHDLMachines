@@ -79,7 +79,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     public let includes: [Include]
 
     /// The sub-arrangement representations.
-    public let subArrangements: [ArrangementRepresentation]
+    public let subArrangements: [any ArrangementVHDLRepresentable]
 
     // swiftlint:disable function_body_length
 
