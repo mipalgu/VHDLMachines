@@ -58,7 +58,7 @@ import VHDLParsing
 /// An arrangement representation in `VHDL`.
 ///
 /// This type allows multiple representations to be created by conforming to this protocol.
-public protocol ArrangementVHDLRepresentable {
+public protocol ArrangementVHDLRepresentable: Hashable, Codable {
 
     /// The name of the arrangement.
     var name: VariableName { get }

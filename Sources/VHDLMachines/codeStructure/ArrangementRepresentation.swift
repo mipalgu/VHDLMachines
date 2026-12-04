@@ -60,6 +60,14 @@ import VHDLParsing
 /// No extra logic is added.
 public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
 
+    /// Coding keys for encoding and decoding.
+    private enum CodingKeys: String, CodingKey {
+        /// The name property.
+        case name
+        /// The arrangement property.
+        case arrangement
+    }
+
     /// The name of the representation.
     public let name: VariableName
 
@@ -98,7 +106,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     public init?(
         arrangement: Arrangement,
         name: VariableName,
-        createMachine: @escaping (Machine, VariableName) -> (any MachineVHDLRepresentable)? = {
+        createMachine: @escaping (Machine, VariableName) -> (any MachineVHDLRepresentable & Hashable)? = {
             MachineRepresentation(machine: $0, name: $1)
         }
     ) {
@@ -115,7 +123,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
         else {
             return nil
         }
-        let machinesTuples: [(VariableName, any MachineVHDLRepresentable)] = arrangement.machines
+        let machinesTuples: [(VariableName, any MachineVHDLRepresentable & Hashable)] = arrangement.machines
             .compactMap { instance, mapping in
                 createMachine(mapping.machine, instance.type).flatMap { machine in (instance.name, machine) }
             }
@@ -159,7 +167,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
             entity: entity,
             architecture: architecture,
             includes: Machine.initial.includes,
-            subArrangements: []
+            subArrangements: arrangementsDictionary.sorted { $0.key < $1.key }.map(\.value)
         )
     }
 
@@ -178,7 +186,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     init(
         name: VariableName,
         arrangement: Arrangement,
-        machines: [any MachineVHDLRepresentable],
+        machines: [any MachineVHDLRepresentable & Hashable],
         entity: Entity,
         architecture: Architecture,
         includes: [Include],
@@ -191,6 +199,49 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
         self.architecture = architecture
         self.includes = includes
         self.subArrangements = subArrangements
+    }
+
+    /// Decodable conformance. The representation is rebuilt from the name and arrangement.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let name = try container.decode(VariableName.self, forKey: .name)
+        let arrangement = try container.decode(Arrangement.self, forKey: .arrangement)
+        guard let representation = ArrangementRepresentation(arrangement: arrangement, name: name) else {
+            throw DecodingError.dataCorrupted(
+                DecodingError.Context(
+                    codingPath: decoder.codingPath,
+                    debugDescription: "Failed to create ArrangementRepresentation from decoded arrangement."
+                )
+            )
+        }
+        self = representation
+    }
+
+    /// Equatable conformance.
+    public static func == (lhs: ArrangementRepresentation, rhs: ArrangementRepresentation) -> Bool {
+        lhs.name == rhs.name && lhs.arrangement == rhs.arrangement
+            && lhs.machines.map { AnyHashable($0) } == rhs.machines.map { AnyHashable($0) }
+            && lhs.entity == rhs.entity && lhs.architecture == rhs.architecture
+            && lhs.includes == rhs.includes
+            && lhs.subArrangements.map { AnyHashable($0) } == rhs.subArrangements.map { AnyHashable($0) }
+    }
+
+    /// Encodable conformance.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(arrangement, forKey: .arrangement)
+    }
+
+    /// Hashable conformance.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(arrangement)
+        machines.forEach { hasher.combine($0) }
+        hasher.combine(entity)
+        hasher.combine(architecture)
+        hasher.combine(includes)
+        subArrangements.forEach { hasher.combine($0) }
     }
 
 }

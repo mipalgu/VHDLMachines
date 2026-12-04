@@ -57,7 +57,7 @@
 import VHDLParsing
 
 /// Provide abstract `VHDL` representation of a ``Machine``.
-public protocol MachineVHDLRepresentable {
+public protocol MachineVHDLRepresentable: Hashable, Codable {
 
     /// The architecture body.
     var architectureBody: AsynchronousBlock { get }
