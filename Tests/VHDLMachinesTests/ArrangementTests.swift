@@ -224,6 +224,26 @@ struct ArrangementTests {
         #expect(arrangement == nil)
     }
 
+    /// Test that the arrangement fails to initialise when there are no machines or arrangements.
+    @Test
+    func testInitFailsWithoutEntities() {
+        let arrangement = Arrangement(
+            mappings: [:],
+            externalSignals: externalSignals,
+            signals: signals,
+            clocks: clocks
+        )
+        #expect(arrangement == nil)
+        let arrangement2 = Arrangement(
+            mappings: [:],
+            externalSignals: externalSignals,
+            signals: signals,
+            clocks: clocks,
+            arrangements: [:]
+        )
+        #expect(arrangement2 == nil)
+    }
+
     // /// Tests getters and setters update properties correctly.
     // func testGettersAndSetters() {
     //     let newMachines = [
