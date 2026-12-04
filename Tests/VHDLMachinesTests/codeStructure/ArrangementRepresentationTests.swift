@@ -133,6 +133,30 @@ struct ArrangementRepresentationTests {
         ArrangementRepresentation(arrangement: arrangement, name: .arrangement1)!
     }
 
+    /// An arrangement containing `arrangement` as a child.
+    var arrangementWithSubArrangement: Arrangement {
+        // swiftlint:disable force_unwrapping
+        let instance = ArrangementInstance(
+            name: VariableName(rawValue: "subArrangement")!,
+            type: .arrangement1
+        )
+        let mapping = ArrangementMapping(
+            arrangement: arrangement,
+            with: [
+                VariableMapping(source: .clk, destination: .clk),
+                VariableMapping(source: .y, destination: .y),
+            ]
+        )!
+        return Arrangement(
+            mappings: [:],
+            externalSignals: [PortSignal(type: .stdLogic, name: .y, mode: .output)],
+            signals: [],
+            clocks: [Clock(name: .clk, frequency: 50, unit: .MHz)],
+            arrangements: [instance: mapping]
+        )!
+        // swiftlint:enable force_unwrapping
+    }
+
     /// Initialise the arrangement before every test.
     init() {
         self.arrangement = .testArrangement
@@ -155,6 +179,70 @@ struct ArrangementRepresentationTests {
                     includes: expected.includes
                 )
         )
+    }
+
+    /// Test the public initialiser creates sub-arrangement representations.
+    @Test
+    func testSubArrangementRepresentations() {
+        let parentArrangement = arrangementWithSubArrangement
+        guard
+            let parentRepresentation = ArrangementRepresentation(
+                arrangement: parentArrangement,
+                name: .arrangement1
+            )
+        else {
+            Issue.record("Failed to create arrangement representation with a sub-arrangement.")
+            return
+        }
+        #expect(parentRepresentation.subArrangements.count == 1)
+        #expect(parentRepresentation.subArrangements.first?.name == .arrangement1)
+        #expect(parentRepresentation.subArrangements.first?.arrangement == arrangement)
+    }
+
+    /// Test the public initialiser fails if a sub-arrangement cannot be represented.
+    @Test
+    func testSubArrangementRepresentationFailureReturnsNil() {
+        #expect(
+            ArrangementRepresentation(
+                arrangement: arrangementWithSubArrangement,
+                name: .arrangement1
+            ) { _, _ in nil } == nil
+        )
+    }
+
+    /// Test equal representations behave correctly in a hash-based collection.
+    @Test
+    func testHashableConformance() {
+        let parentArrangement = arrangementWithSubArrangement
+        guard
+            let first = ArrangementRepresentation(arrangement: parentArrangement, name: .arrangement1),
+            let second = ArrangementRepresentation(arrangement: parentArrangement, name: .arrangement1)
+        else {
+            Issue.record("Failed to create arrangement representations for Hashable test.")
+            return
+        }
+        #expect(first == second)
+        #expect(Set([first, second]).count == 1)
+    }
+
+    /// Test encoding and decoding preserves nested arrangement representations.
+    @Test
+    func testCodableConformance() throws {
+        let parentArrangement = arrangementWithSubArrangement
+        guard
+            let representation = ArrangementRepresentation(
+                arrangement: parentArrangement,
+                name: .arrangement1
+            )
+        else {
+            Issue.record("Failed to create arrangement representation for Codable test.")
+            return
+        }
+        let data = try JSONEncoder().encode(representation)
+        let decoded = try JSONDecoder().decode(ArrangementRepresentation.self, from: data)
+        #expect(decoded == representation)
+        #expect(decoded.subArrangements.count == 1)
+        #expect(decoded.subArrangements.first?.arrangement == arrangement)
     }
 
     /// Test property init sets stored-properties correctly.

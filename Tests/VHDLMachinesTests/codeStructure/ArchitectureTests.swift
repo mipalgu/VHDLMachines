@@ -188,6 +188,58 @@ struct ArchitectureTests {
         #expect(architecture.name == .behavioral)
     }
 
+    /// Test the architecture instantiates and maps sub-arrangements after machines.
+    @Test
+    func testArrangementInitWithSubArrangement() {
+        let childArrangement = Arrangement.testArrangement
+        guard
+            let childMapping = ArrangementMapping(
+                arrangement: childArrangement,
+                with: [
+                    VariableMapping(source: .clk, destination: .clk),
+                    VariableMapping(source: .y, destination: .y),
+                ]
+            )
+        else {
+            Issue.record("Failed to create mapping for the sub-arrangement.")
+            return
+        }
+        let childInstance = ArrangementInstance(name: .testMachine, type: .arrangement1)
+        let parentArrangement = Arrangement(
+            machines: arrangement.machines,
+            externalSignals: arrangement.externalSignals,
+            signals: arrangement.signals,
+            clocks: arrangement.clocks,
+            arrangements: [childInstance: childMapping]
+        )
+        guard
+            let childRepresentation = ArrangementRepresentation(
+                arrangement: childArrangement,
+                name: childInstance.type
+            ),
+            let architecture = Architecture(
+                arrangement: parentArrangement,
+                machines: machineRepresentations,
+                name: .arrangement1,
+                subArrangements: [childInstance.name: childRepresentation]
+            )
+        else {
+            Issue.record("Failed to create architecture with a sub-arrangement.")
+            return
+        }
+        let childBlock = AsynchronousBlock.component(
+            block: ComponentInstantiation(
+                label: childInstance.name,
+                name: childRepresentation.entity.name,
+                port: PortMap(variables: [
+                    VariableMap(name: .clk, mapping: childMapping),
+                    VariableMap(name: .y, mapping: childMapping),
+                ])
+            )
+        )
+        #expect(architecture.body == .blocks(blocks: [pingInstance, pongInstance, childBlock]))
+    }
+
     /// Test that the architecture generates only unique components.
     @Test
     mutating func testArrangementGeneratesUniqueComponents() {
