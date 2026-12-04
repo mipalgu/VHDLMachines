@@ -138,7 +138,7 @@ struct ArchitectureTests {
     var arrangement: Arrangement
 
     /// The machine representations in `arrangement`.
-    var machineRepresentations: [VariableName: MachineVHDLRepresentable] {
+    var machineRepresentations: [VariableName: MachineRepresentation] {
         Dictionary(
             uniqueKeysWithValues: arrangement.machines.map {
                 // swiftlint:disable:next force_unwrapping
