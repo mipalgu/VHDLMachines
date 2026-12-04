@@ -138,7 +138,8 @@ struct ArrangementTests {
             machines: machines,
             externalSignals: externalSignals,
             signals: signals,
-            clocks: clocks
+            clocks: clocks,
+            arrangements: [:]
         )
     }
 

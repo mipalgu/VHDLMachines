@@ -274,7 +274,8 @@ struct PingPongArrangement {
                 LocalSignal(type: .stdLogic, name: .ping),
                 LocalSignal(type: .stdLogic, name: .pong),
             ],
-            clocks: clocks
+            clocks: clocks,
+            arrangements: [:]
         )
     }
 

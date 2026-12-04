@@ -229,7 +229,8 @@ struct EntityTests {
             ],
             externalSignals: [PortSignal(type: .stdLogic, name: .x, mode: .input)],
             signals: [LocalSignal(type: .stdLogic, name: .y)],
-            clocks: [Clock(name: .clk, frequency: 125, unit: .MHz)]
+            clocks: [Clock(name: .clk, frequency: 125, unit: .MHz)],
+            arrangements: [:]
         )
         guard
             let entity = Entity(arrangement: arrangement, name: .arrangement1),
@@ -258,7 +259,8 @@ struct EntityTests {
             ],
             externalSignals: [PortSignal(type: .stdLogic, name: .clk, mode: .input)],
             signals: [LocalSignal(type: .stdLogic, name: .y)],
-            clocks: [Clock(name: .clk, frequency: 125, unit: .MHz)]
+            clocks: [Clock(name: .clk, frequency: 125, unit: .MHz)],
+            arrangements: [:]
         )
         #expect(Entity(arrangement: arrangement, name: .arrangement1) == nil)
     }

@@ -173,7 +173,8 @@ struct ArrangementRepresentationTests {
             machines: arrangement.machines,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals + [LocalSignal(type: .stdLogic, name: .clk)],
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         #expect(ArrangementRepresentation(arrangement: arrangement2, name: .arrangement1) == nil)
         var mappings = arrangement.machines
@@ -189,7 +190,8 @@ struct ArrangementRepresentationTests {
             machines: mappings,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         #expect(ArrangementRepresentation(arrangement: arrangement3, name: .arrangement1) == nil)
     }
@@ -201,7 +203,8 @@ struct ArrangementRepresentationTests {
             machines: arrangement.machines,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         #expect(
             ArrangementRepresentation(arrangement: arrangement2, name: .arrangement1) { _, _ in nil } == nil

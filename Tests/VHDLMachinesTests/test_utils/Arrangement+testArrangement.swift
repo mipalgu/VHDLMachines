@@ -88,7 +88,8 @@ extension Arrangement {
             LocalSignal(type: .stdLogic, name: .ping),
             LocalSignal(type: .stdLogic, name: .pong),
         ],
-        clocks: [Clock(name: .clk, frequency: 50, unit: .MHz)]
+        clocks: [Clock(name: .clk, frequency: 50, unit: .MHz)],
+        arrangements: [:]
     )
 
 }

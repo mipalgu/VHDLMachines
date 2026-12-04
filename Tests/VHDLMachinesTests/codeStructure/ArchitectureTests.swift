@@ -201,7 +201,8 @@ struct ArchitectureTests {
             machines: mappings,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         guard
             let architecture = Architecture(
@@ -256,7 +257,8 @@ struct ArchitectureTests {
             machines: mappings,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         guard
             let architecture = Architecture(
@@ -327,7 +329,8 @@ struct ArchitectureTests {
             machines: mappings,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         guard
             let architecture = Architecture(
