@@ -78,6 +78,9 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     /// The includes in this representation.
     public let includes: [Include]
 
+    /// The sub-arrangement representations.
+    public let subArrangements: [ArrangementRepresentation]
+
     /// Create an `ArrangementRepresentation`.
     ///
     /// This initialiser will create a representation for `arrangement` that allows multiple machine
@@ -118,12 +121,31 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
             return nil
         }
         let machines = Dictionary(uniqueKeysWithValues: machinesTuples)
+        let subArrangements: [(VariableName, ArrangementRepresentation)] = arrangement.arrangements.compactMap
+        {
+            guard
+                let representation = ArrangementRepresentation(
+                    arrangement: $0.value.arrangement,
+                    name: $0.key.type,
+                    createMachine: createMachine
+                )
+            else {
+                return nil
+            }
+            return (
+                $0.key.name,
+                representation
+            )
+        }
+        let arrangementsDictionary = Dictionary(uniqueKeysWithValues: subArrangements)
         guard
+            arrangementsDictionary.count == arrangement.arrangements.count,
             let entity = Entity(arrangement: arrangement, name: name),
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machines,
-                name: name
+                name: name,
+                subArrangements: arrangementsDictionary
             )
         else {
             return nil
@@ -134,7 +156,8 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
             machines: Array(machines.sorted { $0.key < $1.key }.map(\.value)),
             entity: entity,
             architecture: architecture,
-            includes: Machine.initial.includes
+            includes: Machine.initial.includes,
+            subArrangements: []
         )
     }
 
@@ -154,7 +177,8 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
         machines: [any MachineVHDLRepresentable],
         entity: Entity,
         architecture: Architecture,
-        includes: [Include]
+        includes: [Include],
+        subArrangements: [ArrangementRepresentation]
     ) {
         self.name = name
         self.arrangement = arrangement
@@ -162,6 +186,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
         self.entity = entity
         self.architecture = architecture
         self.includes = includes
+        self.subArrangements = subArrangements
     }
 
 }

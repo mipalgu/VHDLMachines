@@ -72,7 +72,8 @@ struct ArrangementRepresentationTests {
         Architecture(
             arrangement: arrangement,
             machines: machinesDictionary,
-            name: .arrangement1
+            name: .arrangement1,
+            subArrangements: [:]
         )!
         // swiftlint:enable force_unwrapping
     }
@@ -91,7 +92,8 @@ struct ArrangementRepresentationTests {
             machines: machines,
             entity: entity,
             architecture: architecture,
-            includes: includes
+            includes: includes,
+            subArrangements: []
         )
     }
 

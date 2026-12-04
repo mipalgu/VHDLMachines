@@ -159,7 +159,8 @@ struct ArchitectureTests {
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machineRepresentations,
-                name: .arrangement1
+                name: .arrangement1,
+                subArrangements: [:]
             ),
             let pingMachine = machineRepresentations[.pingMachine],
             let pongMachine = machineRepresentations[.pongMachine]
@@ -208,7 +209,8 @@ struct ArchitectureTests {
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machineRepresentations,
-                name: .arrangement1
+                name: .arrangement1,
+                subArrangements: [:]
             ),
             let pingMachine = machineRepresentations[.pingMachine]
         else {
@@ -264,7 +266,8 @@ struct ArchitectureTests {
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machineRepresentations,
-                name: .arrangement1
+                name: .arrangement1,
+                subArrangements: [:]
             ),
             let pingMachine = machineRepresentations[.testMachine]
         else {
@@ -300,7 +303,14 @@ struct ArchitectureTests {
     func testArrangementInitDetectsDifferentInstances() {
         var machines = machineRepresentations
         machines[.pingMachine] = MachineRepresentation(machine: .testMachine(), name: .testMachine)
-        #expect(Architecture(arrangement: arrangement, machines: machines, name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: machines,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
     }
 
     /// Test the machines must match the arrangement machines.
@@ -308,11 +318,28 @@ struct ArchitectureTests {
     func testArrangementInitChecksMachineCount() {
         var machines = machineRepresentations
         machines[.testMachine] = MachineRepresentation(machine: .testMachine(), name: .testMachine)
-        #expect(Architecture(arrangement: arrangement, machines: machines, name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: machines,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
         machines[.pingMachine] = nil
         machines[.testMachine] = nil
-        #expect(Architecture(arrangement: arrangement, machines: machines, name: .arrangement1) == nil)
-        #expect(Architecture(arrangement: arrangement, machines: [:], name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: machines,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
+        #expect(
+            Architecture(arrangement: arrangement, machines: [:], name: .arrangement1, subArrangements: [:])
+                == nil
+        )
     }
 
     // swiftlint:disable function_body_length
@@ -336,7 +363,8 @@ struct ArchitectureTests {
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machineRepresentations,
-                name: .arrangement1
+                name: .arrangement1,
+                subArrangements: [:]
             ),
             let pingMachine = machineRepresentations[.pingMachine],
             let pongMachine = machineRepresentations[.pongMachine]
@@ -395,10 +423,24 @@ struct ArchitectureTests {
     func testArrangementInitWithAdditionalMappings() {
         var representations = machineRepresentations
         representations[.pongMachine] = nil
-        #expect(Architecture(arrangement: arrangement, machines: representations, name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: representations,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
         representations[.testMachine] = MachineRepresentation(machine: .testMachine(), name: .testMachine)
         #expect(representations[.testMachine] != nil)
-        #expect(Architecture(arrangement: arrangement, machines: representations, name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: representations,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
     }
 
 }
