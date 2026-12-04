@@ -191,12 +191,12 @@ struct ArchitectureTests {
     @Test
     mutating func testArrangementGeneratesUniqueComponents() {
         var mappings = arrangement.machines
-        guard let pingMapping = mappings[MachineInstance(name: .pingMachine, type: .pingMachine)] else {
+        guard let pingMapping = mappings[LLFSMInstance(name: .pingMachine, type: .pingMachine)] else {
             Issue.record("No ping machine!")
             return
         }
-        mappings[MachineInstance(name: .pongMachine, type: .pongMachine)] = nil
-        mappings[MachineInstance(name: .pongMachine, type: .pingMachine)] = pingMapping
+        mappings[LLFSMInstance(name: .pongMachine, type: .pongMachine)] = nil
+        mappings[LLFSMInstance(name: .pongMachine, type: .pingMachine)] = pingMapping
         arrangement = Arrangement(
             machines: mappings,
             externalSignals: arrangement.externalSignals,
@@ -244,13 +244,13 @@ struct ArchitectureTests {
     @Test
     mutating func testArrangementGeneratesDifferentInstanceNames() {
         guard
-            let pingMapping = arrangement.machines[MachineInstance(name: .pingMachine, type: .pingMachine)]
+            let pingMapping = arrangement.machines[LLFSMInstance(name: .pingMachine, type: .pingMachine)]
         else {
             Issue.record("Failed to find ping mapping!")
             return
         }
-        let mappings: [MachineInstance: MachineMapping] = [
-            MachineInstance(name: .testMachine, type: .pingMachine): pingMapping
+        let mappings: [LLFSMInstance: MachineMapping] = [
+            LLFSMInstance(name: .testMachine, type: .pingMachine): pingMapping
         ]
         arrangement = Arrangement(
             machines: mappings,
@@ -319,7 +319,7 @@ struct ArchitectureTests {
     @Test
     mutating func testArrangementHandlesSignalsNotMapped() {
         var mappings = arrangement.machines
-        mappings[MachineInstance(name: .pingMachine, type: .pingMachine)] = MachineMapping(
+        mappings[LLFSMInstance(name: .pingMachine, type: .pingMachine)] = MachineMapping(
             machine: PingPongArrangement().pingMachine,
             mappings: []
         )

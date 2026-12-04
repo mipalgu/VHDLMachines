@@ -222,7 +222,7 @@ struct EntityTests {
     func testArrangementInit() {
         let arrangement = Arrangement(
             machines: [
-                MachineInstance(name: .testMachine, type: .testMachine): MachineMapping(
+                LLFSMInstance(name: .testMachine, type: .testMachine): MachineMapping(
                     machine: .testMachine(),
                     mappings: []
                 )
@@ -251,7 +251,7 @@ struct EntityTests {
     func testArrangementInitDetectsInvalidSignals() {
         let arrangement = Arrangement(
             machines: [
-                MachineInstance(name: .testMachine, type: .testMachine): MachineMapping(
+                LLFSMInstance(name: .testMachine, type: .testMachine): MachineMapping(
                     machine: .testMachine(),
                     mappings: []
                 )

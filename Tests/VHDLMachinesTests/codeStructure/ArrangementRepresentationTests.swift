@@ -177,7 +177,7 @@ struct ArrangementRepresentationTests {
         )
         #expect(ArrangementRepresentation(arrangement: arrangement2, name: .arrangement1) == nil)
         var mappings = arrangement.machines
-        mappings[MachineInstance(name: .pingMachine, type: .pingMachine)] = MachineMapping(
+        mappings[LLFSMInstance(name: .pingMachine, type: .pingMachine)] = MachineMapping(
             machine: PingPongArrangement().pingMachine,
             mappings: [
                 VariableMapping(source: .clk, destination: .clk),

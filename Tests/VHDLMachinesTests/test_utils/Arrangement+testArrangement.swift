@@ -64,7 +64,7 @@ extension Arrangement {
     /// A test arrangement.
     static let testArrangement = Arrangement(
         machines: [
-            MachineInstance(name: .pingMachine, type: .pingMachine): MachineMapping(
+            LLFSMInstance(name: .pingMachine, type: .pingMachine): MachineMapping(
                 machine: PingPongArrangement().pingMachine,
                 mappings: [
                     VariableMapping(source: .ping, destination: .ping),
@@ -72,7 +72,7 @@ extension Arrangement {
                     VariableMapping(source: .clk, destination: .clk),
                 ]
             ),
-            MachineInstance(name: .pongMachine, type: .pongMachine): MachineMapping(
+            LLFSMInstance(name: .pongMachine, type: .pongMachine): MachineMapping(
                 machine: PingPongArrangement().pongMachine,
                 mappings: [
                     VariableMapping(source: .ping, destination: .ping),

@@ -1,4 +1,4 @@
-// MachineInstanceTests.swift
+// ArrangementMapping.swift
 // VHDLMachines
 //
 // Created by Morgan McColl.
@@ -53,38 +53,47 @@
 // or write to the Free Software Foundation, Inc., 51 Franklin Street,
 // Fifth Floor, Boston, MA  02110-1301, USA.
 
-import Testing
-@testable import VHDLMachines
 import VHDLParsing
 
-/// Test class for ``MachineInstance``.
-@Suite
-struct MachineInstanceTests {
+/// A mapping of signals to the interface of an Arrangement.
+public struct ArrangementMapping: Equatable, Hashable, Codable, Sendable {
+    /// The arrangement being mapped.
+    public let arrangement: Arrangement
 
-    /// The instance to test.
-    var instance: MachineInstance
+    /// The mappings of signals to the arrangement's interface.
+    public let mappings: [VariableMapping]
 
-    /// Initialise the instance before every test.
-    init() {
-        self.instance = MachineInstance(name: .testMachine, type: .pongMachine)
+    /// Instantiate the mapping.
+    /// - Parameters:
+    ///   - arrangement: The arrangement being mapped.
+    ///   - mappings: The mappings of signals to the arrangement's interface.
+    /// - Warning: Please ensure the mapping destinations correspond to the external signals and clocks of
+    /// the arrangement.
+    public init?(arrangement: Arrangement, with mappings: [VariableMapping]) {
+        let variables = arrangement.portVariableNames
+        guard mappings.allSatisfy({ variables.contains($0.destination) }) else {
+            return nil
+        }
+        self.init(arrangement: arrangement, mappings: mappings)
     }
 
-    /// Test init sets properties correctly.
-    @Test
-    func testInit() {
-        #expect(instance.name == .testMachine)
-        #expect(instance.type == .pongMachine)
+    /// Property initialiser.
+    /// - Parameters:
+    ///   - arrangement: The arrangement being mapped.
+    ///   - mappings: The mappings of signals to the arrangement's interface.
+    init(arrangement: Arrangement, mappings: [VariableMapping]) {
+        self.arrangement = arrangement
+        self.mappings = mappings
     }
+}
 
-    /// Test the setters mutate the properties correctly.
-    @Test
-    mutating func testSetters() {
-        instance.name = .machineSignal1
-        #expect(instance.name == .machineSignal1)
-        #expect(instance.type == .pongMachine)
-        instance.type = .pingMachine
-        #expect(instance.name == .machineSignal1)
-        #expect(instance.type == .pingMachine)
+/// Add helpers for mapping.
+extension Arrangement {
+    /// The set of variable names within the arrangements external interface, including clocks and external
+    /// signals.
+    var portVariableNames: Set<VariableName> {
+        let clocks = self.clocks.map(\.name)
+        let externalSignals = self.externalSignals.map(\.name)
+        return Set(clocks + externalSignals)
     }
-
 }
