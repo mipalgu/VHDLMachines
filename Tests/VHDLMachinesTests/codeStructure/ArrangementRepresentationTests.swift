@@ -311,4 +311,137 @@ struct ArrangementRepresentationTests {
         )
     }
 
+    // swiftlint:disable function_body_length
+
+    /// The Raw VHDL is generated correctly.
+    @Test
+    func testRawVHDL() {
+        guard
+            let pingMapping = arrangement.machines[LLFSMInstance(name: .pingMachine, type: .pingMachine)],
+            let pongMapping = arrangement.machines[LLFSMInstance(name: .pongMachine, type: .pongMachine)]
+        else {
+            Issue.record("Failed to find machine mappings for sub-arrangements.")
+            return
+        }
+        let pingMachineInstance = LLFSMInstance(name: .pingMachine, type: .pingMachine)
+        let pongMachineInstance = LLFSMInstance(name: .pongMachine, type: .pongMachine)
+        let pingSubArrangement = Arrangement(
+            machines: [pingMachineInstance: pingMapping],
+            externalSignals: arrangement.externalSignals,
+            signals: arrangement.signals,
+            clocks: arrangement.clocks,
+            arrangements: [:]
+        )
+        let pongSubArrangement = Arrangement(
+            machines: [pongMachineInstance: pongMapping],
+            externalSignals: arrangement.externalSignals,
+            signals: arrangement.signals,
+            clocks: arrangement.clocks,
+            arrangements: [:]
+        )
+        // swiftlint:disable force_unwrapping
+        let pingSubArrangementInstance = ArrangementInstance(
+            name: .x,
+            type: VariableName(rawValue: "PingSubArrangement")!
+        )
+        let pongSubArrangementInstance = ArrangementInstance(
+            name: .xx,
+            type: VariableName(rawValue: "PongSubArrangement")!
+        )
+        // swiftlint:enable force_unwrapping
+        let parentPingInstance = LLFSMInstance(name: .testMachine, type: .pingMachine)
+        let parentPongInstance = LLFSMInstance(name: .state0, type: .pongMachine)
+        guard
+            let pingSubMapping = ArrangementMapping(
+                arrangement: pingSubArrangement,
+                with: [
+                    VariableMapping(source: .clk, destination: .clk),
+                    VariableMapping(source: .y, destination: .y),
+                ]
+            ),
+            let pongSubMapping = ArrangementMapping(
+                arrangement: pongSubArrangement,
+                with: [
+                    VariableMapping(source: .clk, destination: .clk),
+                    VariableMapping(source: .y, destination: .y),
+                ]
+            ),
+            let parentArrangement = Arrangement(
+                mappings: [
+                    parentPingInstance: pingMapping,
+                    parentPongInstance: pongMapping,
+                ],
+                externalSignals: arrangement.externalSignals,
+                signals: arrangement.signals,
+                clocks: arrangement.clocks,
+                arrangements: [
+                    pingSubArrangementInstance: pingSubMapping,
+                    pongSubArrangementInstance: pongSubMapping,
+                ]
+            ),
+            let parentRepresentation = ArrangementRepresentation(
+                arrangement: parentArrangement,
+                name: .arrangement1
+            )
+        else {
+            Issue.record("Failed to create arrangement representation with a sub-arrangement.")
+            return
+        }
+        let file = parentRepresentation.file.rawValue
+        let expected = """
+            library IEEE;
+            use IEEE.std_logic_1164.all;
+            use IEEE.math_real.all;
+
+            entity Arrangement1 is
+                port(
+                    clk: in std_logic;
+                    y: out std_logic
+                );
+            end Arrangement1;
+
+            architecture Behavioral of Arrangement1 is
+                signal ping: std_logic;
+                signal pong: std_logic;
+                component PingMachine is
+                    port(
+                        clk: in std_logic;
+                        EXTERNAL_ping: out std_logic;
+                        EXTERNAL_pong: in std_logic
+                    );
+                end component;
+                component PongMachine is
+                    port(
+                        clk: in std_logic;
+                        EXTERNAL_ping: in std_logic;
+                        EXTERNAL_pong: out std_logic
+                    );
+                end component;
+            begin
+                TestMachine: component PingMachine port map (
+                    clk => clk,
+                    EXTERNAL_ping => ping,
+                    EXTERNAL_pong => pong
+                );
+                State0: component PongMachine port map (
+                    clk => clk,
+                    EXTERNAL_ping => ping,
+                    EXTERNAL_pong => pong
+                );
+                x: component PingSubArrangement port map (
+                    clk => clk,
+                    y => y
+                );
+                xx: component PongSubArrangement port map (
+                    clk => clk,
+                    y => y
+                );
+            end Behavioral;
+
+            """
+        #expect(file == expected)
+    }
+
+    // swiftlint:enable function_body_length
+
 }
