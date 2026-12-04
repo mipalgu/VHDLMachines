@@ -21,7 +21,7 @@ import VHDLParsing
 public struct Arrangement: Equatable, Hashable, Codable, Sendable {
 
     /// All machines in the arrangement.
-    public let machines: [LLFSMInstance: MachineMapping]
+    public let machines: [MachineInstance: MachineMapping]
 
     /// The external signals in the arrangement that map to physical pins.
     public let externalSignals: [PortSignal]
@@ -46,7 +46,7 @@ public struct Arrangement: Equatable, Hashable, Codable, Sendable {
     /// `signals`.
     @inlinable
     public init?(
-        mappings: [LLFSMInstance: MachineMapping],
+        mappings: [MachineInstance: MachineMapping],
         externalSignals: [PortSignal],
         signals: [LocalSignal],
         clocks: [Clock]
@@ -87,7 +87,7 @@ public struct Arrangement: Equatable, Hashable, Codable, Sendable {
     ///   - clocks: The clocks in the arrangement.
     @inlinable
     init(
-        machines: [LLFSMInstance: MachineMapping],
+        machines: [MachineInstance: MachineMapping],
         externalSignals: [PortSignal],
         signals: [LocalSignal],
         clocks: [Clock]
