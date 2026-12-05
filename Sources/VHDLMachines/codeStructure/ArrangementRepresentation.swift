@@ -182,6 +182,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     ///   - entity: The entity of this representation.
     ///   - architecture: The architecture of this representation.
     ///   - includes: The includes in this representation.
+    ///   - subArrangements: The sub-arrangements in this representation.
     @inlinable
     init(
         name: VariableName,
@@ -201,7 +202,9 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
         self.subArrangements = subArrangements
     }
 
-    /// Decodable conformance. The representation is rebuilt from the name and arrangement.
+    /// Decodable conformance.
+    ///
+    /// The representation is rebuilt from the name and arrangement.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let name = try container.decode(VariableName.self, forKey: .name)

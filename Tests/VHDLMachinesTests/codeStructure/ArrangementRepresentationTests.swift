@@ -59,6 +59,8 @@ import Testing
 @testable import VHDLMachines
 import VHDLParsing
 
+// swiftlint:disable type_body_length
+
 /// Test class for ``ArrangementRepresentation``.
 @Suite
 struct ArrangementRepresentationTests {
@@ -445,3 +447,5 @@ struct ArrangementRepresentationTests {
     // swiftlint:enable function_body_length
 
 }
+
+// swiftlint:enable type_body_length
