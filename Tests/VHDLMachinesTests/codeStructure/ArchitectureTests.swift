@@ -138,7 +138,7 @@ struct ArchitectureTests {
     var arrangement: Arrangement
 
     /// The machine representations in `arrangement`.
-    var machineRepresentations: [VariableName: MachineVHDLRepresentable] {
+    var machineRepresentations: [VariableName: MachineRepresentation] {
         Dictionary(
             uniqueKeysWithValues: arrangement.machines.map {
                 // swiftlint:disable:next force_unwrapping
@@ -159,7 +159,8 @@ struct ArchitectureTests {
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machineRepresentations,
-                name: .arrangement1
+                name: .arrangement1,
+                subArrangements: [:]
             ),
             let pingMachine = machineRepresentations[.pingMachine],
             let pongMachine = machineRepresentations[.pongMachine]
@@ -187,27 +188,81 @@ struct ArchitectureTests {
         #expect(architecture.name == .behavioral)
     }
 
+    /// Test the architecture instantiates and maps sub-arrangements after machines.
+    @Test
+    func testArrangementInitWithSubArrangement() {
+        let childArrangement = Arrangement.testArrangement
+        guard
+            let childMapping = ArrangementMapping(
+                arrangement: childArrangement,
+                with: [
+                    VariableMapping(source: .clk, destination: .clk),
+                    VariableMapping(source: .y, destination: .y),
+                ]
+            )
+        else {
+            Issue.record("Failed to create mapping for the sub-arrangement.")
+            return
+        }
+        let childInstance = ArrangementInstance(name: .testMachine, type: .arrangement1)
+        let parentArrangement = Arrangement(
+            machines: arrangement.machines,
+            externalSignals: arrangement.externalSignals,
+            signals: arrangement.signals,
+            clocks: arrangement.clocks,
+            arrangements: [childInstance: childMapping]
+        )
+        guard
+            let childRepresentation = ArrangementRepresentation(
+                arrangement: childArrangement,
+                name: childInstance.type
+            ),
+            let architecture = Architecture(
+                arrangement: parentArrangement,
+                machines: machineRepresentations,
+                name: .arrangement1,
+                subArrangements: [childInstance.name: childRepresentation]
+            )
+        else {
+            Issue.record("Failed to create architecture with a sub-arrangement.")
+            return
+        }
+        let childBlock = AsynchronousBlock.component(
+            block: ComponentInstantiation(
+                label: childInstance.name,
+                name: childRepresentation.entity.name,
+                port: PortMap(variables: [
+                    VariableMap(name: .clk, mapping: childMapping),
+                    VariableMap(name: .y, mapping: childMapping),
+                ])
+            )
+        )
+        #expect(architecture.body == .blocks(blocks: [pingInstance, pongInstance, childBlock]))
+    }
+
     /// Test that the architecture generates only unique components.
     @Test
     mutating func testArrangementGeneratesUniqueComponents() {
         var mappings = arrangement.machines
-        guard let pingMapping = mappings[MachineInstance(name: .pingMachine, type: .pingMachine)] else {
+        guard let pingMapping = mappings[LLFSMInstance(name: .pingMachine, type: .pingMachine)] else {
             Issue.record("No ping machine!")
             return
         }
-        mappings[MachineInstance(name: .pongMachine, type: .pongMachine)] = nil
-        mappings[MachineInstance(name: .pongMachine, type: .pingMachine)] = pingMapping
+        mappings[LLFSMInstance(name: .pongMachine, type: .pongMachine)] = nil
+        mappings[LLFSMInstance(name: .pongMachine, type: .pingMachine)] = pingMapping
         arrangement = Arrangement(
             machines: mappings,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         guard
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machineRepresentations,
-                name: .arrangement1
+                name: .arrangement1,
+                subArrangements: [:]
             ),
             let pingMachine = machineRepresentations[.pingMachine]
         else {
@@ -244,25 +299,27 @@ struct ArchitectureTests {
     @Test
     mutating func testArrangementGeneratesDifferentInstanceNames() {
         guard
-            let pingMapping = arrangement.machines[MachineInstance(name: .pingMachine, type: .pingMachine)]
+            let pingMapping = arrangement.machines[LLFSMInstance(name: .pingMachine, type: .pingMachine)]
         else {
             Issue.record("Failed to find ping mapping!")
             return
         }
-        let mappings: [MachineInstance: MachineMapping] = [
-            MachineInstance(name: .testMachine, type: .pingMachine): pingMapping
+        let mappings: [LLFSMInstance: MachineMapping] = [
+            LLFSMInstance(name: .testMachine, type: .pingMachine): pingMapping
         ]
         arrangement = Arrangement(
             machines: mappings,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         guard
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machineRepresentations,
-                name: .arrangement1
+                name: .arrangement1,
+                subArrangements: [:]
             ),
             let pingMachine = machineRepresentations[.testMachine]
         else {
@@ -298,7 +355,14 @@ struct ArchitectureTests {
     func testArrangementInitDetectsDifferentInstances() {
         var machines = machineRepresentations
         machines[.pingMachine] = MachineRepresentation(machine: .testMachine(), name: .testMachine)
-        #expect(Architecture(arrangement: arrangement, machines: machines, name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: machines,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
     }
 
     /// Test the machines must match the arrangement machines.
@@ -306,11 +370,28 @@ struct ArchitectureTests {
     func testArrangementInitChecksMachineCount() {
         var machines = machineRepresentations
         machines[.testMachine] = MachineRepresentation(machine: .testMachine(), name: .testMachine)
-        #expect(Architecture(arrangement: arrangement, machines: machines, name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: machines,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
         machines[.pingMachine] = nil
         machines[.testMachine] = nil
-        #expect(Architecture(arrangement: arrangement, machines: machines, name: .arrangement1) == nil)
-        #expect(Architecture(arrangement: arrangement, machines: [:], name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: machines,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
+        #expect(
+            Architecture(arrangement: arrangement, machines: [:], name: .arrangement1, subArrangements: [:])
+                == nil
+        )
     }
 
     // swiftlint:disable function_body_length
@@ -319,7 +400,7 @@ struct ArchitectureTests {
     @Test
     mutating func testArrangementHandlesSignalsNotMapped() {
         var mappings = arrangement.machines
-        mappings[MachineInstance(name: .pingMachine, type: .pingMachine)] = MachineMapping(
+        mappings[LLFSMInstance(name: .pingMachine, type: .pingMachine)] = MachineMapping(
             machine: PingPongArrangement().pingMachine,
             mappings: []
         )
@@ -327,13 +408,15 @@ struct ArchitectureTests {
             machines: mappings,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         guard
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machineRepresentations,
-                name: .arrangement1
+                name: .arrangement1,
+                subArrangements: [:]
             ),
             let pingMachine = machineRepresentations[.pingMachine],
             let pongMachine = machineRepresentations[.pongMachine]
@@ -392,10 +475,24 @@ struct ArchitectureTests {
     func testArrangementInitWithAdditionalMappings() {
         var representations = machineRepresentations
         representations[.pongMachine] = nil
-        #expect(Architecture(arrangement: arrangement, machines: representations, name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: representations,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
         representations[.testMachine] = MachineRepresentation(machine: .testMachine(), name: .testMachine)
         #expect(representations[.testMachine] != nil)
-        #expect(Architecture(arrangement: arrangement, machines: representations, name: .arrangement1) == nil)
+        #expect(
+            Architecture(
+                arrangement: arrangement,
+                machines: representations,
+                name: .arrangement1,
+                subArrangements: [:]
+            ) == nil
+        )
     }
 
 }

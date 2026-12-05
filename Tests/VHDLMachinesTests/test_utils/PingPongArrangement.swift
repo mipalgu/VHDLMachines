@@ -254,14 +254,14 @@ struct PingPongArrangement {
     var arrangement: Arrangement {
         Arrangement(
             machines: [
-                MachineInstance(name: .pingMachine, type: .pingMachine): MachineMapping(
+                LLFSMInstance(name: .pingMachine, type: .pingMachine): MachineMapping(
                     machine: self.pingMachine,
                     mappings: [
                         VariableMapping(source: .ping, destination: .ping),
                         VariableMapping(source: .pong, destination: .pong),
                     ]
                 ),
-                MachineInstance(name: .pongMachine, type: .pongMachine): MachineMapping(
+                LLFSMInstance(name: .pongMachine, type: .pongMachine): MachineMapping(
                     machine: self.pongMachine,
                     mappings: [
                         VariableMapping(source: .ping, destination: .ping),
@@ -274,7 +274,8 @@ struct PingPongArrangement {
                 LocalSignal(type: .stdLogic, name: .ping),
                 LocalSignal(type: .stdLogic, name: .pong),
             ],
-            clocks: clocks
+            clocks: clocks,
+            arrangements: [:]
         )
     }
 

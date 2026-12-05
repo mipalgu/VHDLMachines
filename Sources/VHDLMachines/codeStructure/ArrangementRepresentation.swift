@@ -60,6 +60,14 @@ import VHDLParsing
 /// No extra logic is added.
 public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
 
+    /// Coding keys for encoding and decoding.
+    private enum CodingKeys: String, CodingKey {
+        /// The name property.
+        case name
+        /// The arrangement property.
+        case arrangement
+    }
+
     /// The name of the representation.
     public let name: VariableName
 
@@ -78,6 +86,11 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     /// The includes in this representation.
     public let includes: [Include]
 
+    /// The sub-arrangement representations.
+    public let subArrangements: [any ArrangementVHDLRepresentable]
+
+    // swiftlint:disable function_body_length
+
     /// Create an `ArrangementRepresentation`.
     ///
     /// This initialiser will create a representation for `arrangement` that allows multiple machine
@@ -93,7 +106,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     public init?(
         arrangement: Arrangement,
         name: VariableName,
-        createMachine: @escaping (Machine, VariableName) -> (any MachineVHDLRepresentable)? = {
+        createMachine: @escaping (Machine, VariableName) -> (any MachineVHDLRepresentable & Hashable)? = {
             MachineRepresentation(machine: $0, name: $1)
         }
     ) {
@@ -110,7 +123,7 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
         else {
             return nil
         }
-        let machinesTuples: [(VariableName, any MachineVHDLRepresentable)] = arrangement.machines
+        let machinesTuples: [(VariableName, any MachineVHDLRepresentable & Hashable)] = arrangement.machines
             .compactMap { instance, mapping in
                 createMachine(mapping.machine, instance.type).flatMap { machine in (instance.name, machine) }
             }
@@ -118,12 +131,31 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
             return nil
         }
         let machines = Dictionary(uniqueKeysWithValues: machinesTuples)
+        let subArrangements: [(VariableName, ArrangementRepresentation)] = arrangement.arrangements.compactMap
+        {
+            guard
+                let representation = ArrangementRepresentation(
+                    arrangement: $0.value.arrangement,
+                    name: $0.key.type,
+                    createMachine: createMachine
+                )
+            else {
+                return nil
+            }
+            return ($0.key.name, representation)
+        }
+        guard subArrangements.count == arrangement.arrangements.count else {
+            return nil
+        }
+        let arrangementsDictionary = Dictionary(uniqueKeysWithValues: subArrangements)
         guard
+            arrangementsDictionary.count == arrangement.arrangements.count,
             let entity = Entity(arrangement: arrangement, name: name),
             let architecture = Architecture(
                 arrangement: arrangement,
                 machines: machines,
-                name: name
+                name: name,
+                subArrangements: arrangementsDictionary
             )
         else {
             return nil
@@ -134,9 +166,12 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
             machines: Array(machines.sorted { $0.key < $1.key }.map(\.value)),
             entity: entity,
             architecture: architecture,
-            includes: Machine.initial.includes
+            includes: Machine.initial.includes,
+            subArrangements: arrangementsDictionary.sorted { $0.key < $1.key }.map(\.value)
         )
     }
+
+    // swiftlint:enable function_body_length
 
     /// Create an `ArrangementRepresentation`.
     ///
@@ -147,14 +182,16 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
     ///   - entity: The entity of this representation.
     ///   - architecture: The architecture of this representation.
     ///   - includes: The includes in this representation.
+    ///   - subArrangements: The sub-arrangements in this representation.
     @inlinable
     init(
         name: VariableName,
         arrangement: Arrangement,
-        machines: [any MachineVHDLRepresentable],
+        machines: [any MachineVHDLRepresentable & Hashable],
         entity: Entity,
         architecture: Architecture,
-        includes: [Include]
+        includes: [Include],
+        subArrangements: [ArrangementRepresentation]
     ) {
         self.name = name
         self.arrangement = arrangement
@@ -162,6 +199,52 @@ public struct ArrangementRepresentation: ArrangementVHDLRepresentable {
         self.entity = entity
         self.architecture = architecture
         self.includes = includes
+        self.subArrangements = subArrangements
+    }
+
+    /// Decodable conformance.
+    ///
+    /// The representation is rebuilt from the name and arrangement.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let name = try container.decode(VariableName.self, forKey: .name)
+        let arrangement = try container.decode(Arrangement.self, forKey: .arrangement)
+        guard let representation = ArrangementRepresentation(arrangement: arrangement, name: name) else {
+            throw DecodingError.dataCorrupted(
+                DecodingError.Context(
+                    codingPath: decoder.codingPath,
+                    debugDescription: "Failed to create ArrangementRepresentation from decoded arrangement."
+                )
+            )
+        }
+        self = representation
+    }
+
+    /// Equatable conformance.
+    public static func == (lhs: ArrangementRepresentation, rhs: ArrangementRepresentation) -> Bool {
+        lhs.name == rhs.name && lhs.arrangement == rhs.arrangement
+            && lhs.machines.map { AnyHashable($0) } == rhs.machines.map { AnyHashable($0) }
+            && lhs.entity == rhs.entity && lhs.architecture == rhs.architecture
+            && lhs.includes == rhs.includes
+            && lhs.subArrangements.map { AnyHashable($0) } == rhs.subArrangements.map { AnyHashable($0) }
+    }
+
+    /// Encodable conformance.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(arrangement, forKey: .arrangement)
+    }
+
+    /// Hashable conformance.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(arrangement)
+        machines.forEach { hasher.combine($0) }
+        hasher.combine(entity)
+        hasher.combine(architecture)
+        hasher.combine(includes)
+        subArrangements.forEach { hasher.combine($0) }
     }
 
 }

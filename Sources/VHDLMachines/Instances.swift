@@ -1,4 +1,4 @@
-// MachineInstanceTests.swift
+// Instances.swift
 // VHDLMachines
 //
 // Created by Morgan McColl.
@@ -53,38 +53,8 @@
 // or write to the Free Software Foundation, Inc., 51 Franklin Street,
 // Fifth Floor, Boston, MA  02110-1301, USA.
 
-import Testing
-@testable import VHDLMachines
-import VHDLParsing
+/// An instance of a machine.
+public typealias MachineInstance = LLFSMInstance
 
-/// Test class for ``MachineInstance``.
-@Suite
-struct MachineInstanceTests {
-
-    /// The instance to test.
-    var instance: MachineInstance
-
-    /// Initialise the instance before every test.
-    init() {
-        self.instance = MachineInstance(name: .testMachine, type: .pongMachine)
-    }
-
-    /// Test init sets properties correctly.
-    @Test
-    func testInit() {
-        #expect(instance.name == .testMachine)
-        #expect(instance.type == .pongMachine)
-    }
-
-    /// Test the setters mutate the properties correctly.
-    @Test
-    mutating func testSetters() {
-        instance.name = .machineSignal1
-        #expect(instance.name == .machineSignal1)
-        #expect(instance.type == .pongMachine)
-        instance.type = .pingMachine
-        #expect(instance.name == .machineSignal1)
-        #expect(instance.type == .pingMachine)
-    }
-
-}
+/// An instance of an arrangement.
+public typealias ArrangementInstance = LLFSMInstance

@@ -68,14 +68,14 @@ struct ArrangementTests {
 
     /// The machines in the arrangement.
     let machines = [
-        MachineInstance(name: VariableName(rawValue: "M1")!, type: .pingMachine): MachineMapping(
+        LLFSMInstance(name: VariableName(rawValue: "M1")!, type: .pingMachine): MachineMapping(
             machine: PingPongArrangement().pingMachine,
             mappings: [
                 VariableMapping(source: .x, destination: .ping),
                 VariableMapping(source: .y, destination: .pong),
             ]
         ),
-        MachineInstance(name: VariableName(rawValue: "M2")!, type: .pongMachine): MachineMapping(
+        LLFSMInstance(name: VariableName(rawValue: "M2")!, type: .pongMachine): MachineMapping(
             machine: PingPongArrangement().pongMachine,
             mappings: [
                 VariableMapping(source: .x, destination: .ping),
@@ -138,7 +138,8 @@ struct ArrangementTests {
             machines: machines,
             externalSignals: externalSignals,
             signals: signals,
-            clocks: clocks
+            clocks: clocks,
+            arrangements: [:]
         )
     }
 
@@ -169,11 +170,11 @@ struct ArrangementTests {
     func testDuplicateMachinesInPublicInit() {
         let arrangement = Arrangement(
             mappings: [
-                MachineInstance(name: .machineSignal1, type: .pingMachine): MachineMapping(
+                LLFSMInstance(name: .machineSignal1, type: .pingMachine): MachineMapping(
                     machine: PingPongArrangement().pingMachine,
                     mappings: []
                 ),
-                MachineInstance(name: .machineSignal2, type: .pingMachine): MachineMapping(
+                LLFSMInstance(name: .machineSignal2, type: .pingMachine): MachineMapping(
                     machine: PingPongArrangement().pongMachine,
                     mappings: []
                 ),
@@ -190,11 +191,11 @@ struct ArrangementTests {
     func testPublicInitDetectsDuplicateInstances() {
         let arrangement = Arrangement(
             mappings: [
-                MachineInstance(name: .machineSignal1, type: .pingMachine): MachineMapping(
+                LLFSMInstance(name: .machineSignal1, type: .pingMachine): MachineMapping(
                     machine: PingPongArrangement().pingMachine,
                     mappings: []
                 ),
-                MachineInstance(name: .machineSignal1, type: .pongMachine): MachineMapping(
+                LLFSMInstance(name: .machineSignal1, type: .pongMachine): MachineMapping(
                     machine: PingPongArrangement().pongMachine,
                     mappings: []
                 ),
@@ -211,7 +212,7 @@ struct ArrangementTests {
     func testNonUniqueInstanceNamesReturnsNil() {
         let arrangement = Arrangement(
             mappings: [
-                MachineInstance(name: .pingMachine, type: .pingMachine): MachineMapping(
+                LLFSMInstance(name: .pingMachine, type: .pingMachine): MachineMapping(
                     machine: PingPongArrangement().pingMachine,
                     mappings: []
                 )
@@ -221,6 +222,26 @@ struct ArrangementTests {
             clocks: clocks
         )
         #expect(arrangement == nil)
+    }
+
+    /// Test that the arrangement fails to initialise when there are no machines or arrangements.
+    @Test
+    func testInitFailsWithoutEntities() {
+        let arrangement = Arrangement(
+            mappings: [:],
+            externalSignals: externalSignals,
+            signals: signals,
+            clocks: clocks
+        )
+        #expect(arrangement == nil)
+        let arrangement2 = Arrangement(
+            mappings: [:],
+            externalSignals: externalSignals,
+            signals: signals,
+            clocks: clocks,
+            arrangements: [:]
+        )
+        #expect(arrangement2 == nil)
     }
 
     // /// Tests getters and setters update properties correctly.

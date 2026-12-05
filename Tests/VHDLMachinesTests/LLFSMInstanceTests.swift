@@ -1,4 +1,4 @@
-// MachineInstance.swift
+// MachineInstanceTests.swift
 // VHDLMachines
 //
 // Created by Morgan McColl.
@@ -53,30 +53,38 @@
 // or write to the Free Software Foundation, Inc., 51 Franklin Street,
 // Fifth Floor, Boston, MA  02110-1301, USA.
 
+import Testing
+@testable import VHDLMachines
 import VHDLParsing
 
-/// A `MachineInstance` represents an instance of a machine that lives within an arrangement.
-///
-/// The `name` of
-/// the instance should be unique to any other instance of the same machine. The `type` property is the type
-/// of the machine, typically derived from a shared path where the machine is located.
-public struct MachineInstance: Equatable, Hashable, Codable, Sendable {
+/// Test class for ``LLFSMInstance``.
+@Suite
+struct LLFSMInstanceTests {
 
-    /// The name of the instance.
-    public var name: VariableName
+    /// The instance to test.
+    var instance: LLFSMInstance
 
-    /// The type of the machine this instance was created from.
-    public var type: VariableName
+    /// Initialise the instance before every test.
+    init() {
+        self.instance = LLFSMInstance(name: .testMachine, type: .pongMachine)
+    }
 
-    /// Creates a new instance of `MachineInstance`.
-    ///
-    /// - Parameters:
-    ///   - name: The name of the instance.
-    ///   - type: The type of the machine this instance was created from.
-    @inlinable
-    public init(name: VariableName, type: VariableName) {
-        self.name = name
-        self.type = type
+    /// Test init sets properties correctly.
+    @Test
+    func testInit() {
+        #expect(instance.name == .testMachine)
+        #expect(instance.type == .pongMachine)
+    }
+
+    /// Test the setters mutate the properties correctly.
+    @Test
+    mutating func testSetters() {
+        instance.name = .machineSignal1
+        #expect(instance.name == .machineSignal1)
+        #expect(instance.type == .pongMachine)
+        instance.type = .pingMachine
+        #expect(instance.name == .machineSignal1)
+        #expect(instance.type == .pingMachine)
     }
 
 }

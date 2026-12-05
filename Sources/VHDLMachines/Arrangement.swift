@@ -20,6 +20,9 @@ import VHDLParsing
 /// all machines within the same arrangement and act as variables with global scope.
 public struct Arrangement: Equatable, Hashable, Codable, Sendable {
 
+    /// The sub-arrangements local to this arrangement.
+    public let arrangements: [ArrangementInstance: ArrangementMapping]
+
     /// All machines in the arrangement.
     public let machines: [MachineInstance: MachineMapping]
 
@@ -42,6 +45,7 @@ public struct Arrangement: Equatable, Hashable, Codable, Sendable {
     ///   - externalSignals: The external signals in the arrangement.
     ///   - signals: The local (global in machine scope) signals to the arrangement.
     ///   - clocks: The clocks in the arrangement. It is assumed that clocks are not local to the arrangement.
+    ///   - arrangements: The sub-arrangements in this arrangement.
     /// If you are synthesising clocks (i.e. through PLL or DCM) within the arrangement, then use local
     /// `signals`.
     @inlinable
@@ -49,33 +53,30 @@ public struct Arrangement: Equatable, Hashable, Codable, Sendable {
         mappings: [MachineInstance: MachineMapping],
         externalSignals: [PortSignal],
         signals: [LocalSignal],
-        clocks: [Clock]
+        clocks: [Clock],
+        arrangements: [ArrangementInstance: ArrangementMapping] = [:]
     ) {
-        let instanceNames = mappings.map(\.key.name)
+        guard !mappings.isEmpty || !arrangements.isEmpty else {
+            return nil
+        }
+        let instanceNames = mappings.map(\.key.name) + arrangements.map(\.key.name)
         let instanceNamesSet = Set(instanceNames)
-        let machineNames = Set(mappings.map(\.key.type))
+        let entityNames = Set(mappings.map(\.key.type) + arrangements.map(\.key.type))
         let allExternals = Set(externalSignals.map(\.name))
         let allGlobals = Set(signals.map(\.name))
         guard
-            machineNames.isDisjoint(with: instanceNamesSet),
+            entityNames.isDisjoint(with: instanceNamesSet),
             allGlobals.isDisjoint(with: allExternals),
             instanceNames.count == instanceNamesSet.count
         else {
             return nil
         }
-        var mappingsDictionary: [VariableName: [MachineMapping]] = [:]
-        mappings.forEach { instance, mapping in
-            guard let oldMappings = mappingsDictionary[instance.type] else {
-                mappingsDictionary[instance.type] = [mapping]
-                return
-            }
-            mappingsDictionary[instance.type] = oldMappings + [mapping]
-        }
         self.init(
             machines: mappings,
             externalSignals: externalSignals,
             signals: signals,
-            clocks: clocks
+            clocks: clocks,
+            arrangements: arrangements
         )
     }
 
@@ -85,17 +86,20 @@ public struct Arrangement: Equatable, Hashable, Codable, Sendable {
     ///   - externalSignals: The external signals in the arrangement.
     ///   - signals: The local signals in the arrangement.
     ///   - clocks: The clocks in the arrangement.
+    ///   - arrangements: The sub-arrangements in the arrangement.
     @inlinable
     init(
         machines: [MachineInstance: MachineMapping],
         externalSignals: [PortSignal],
         signals: [LocalSignal],
-        clocks: [Clock]
+        clocks: [Clock],
+        arrangements: [ArrangementInstance: ArrangementMapping]
     ) {
         self.machines = machines
         self.externalSignals = externalSignals
         self.signals = signals
         self.clocks = clocks
+        self.arrangements = arrangements
     }
 
 }

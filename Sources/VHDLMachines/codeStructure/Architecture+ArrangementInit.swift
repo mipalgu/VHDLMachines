@@ -70,7 +70,8 @@ extension Architecture {
     init?(
         arrangement: Arrangement,
         machines: [VariableName: any MachineVHDLRepresentable],
-        name: VariableName
+        name: VariableName,
+        subArrangements: [VariableName: any ArrangementVHDLRepresentable]
     ) {
         guard
             arrangement.machines.count == machines.count,
@@ -110,7 +111,7 @@ extension Architecture {
             }
             return $0.key < $1.key
         }
-        let blocks: [AsynchronousBlock] = sortedMachines.map { instance, rep in
+        let machineBlocks: [AsynchronousBlock] = sortedMachines.map { instance, rep in
             guard let mapping: MachineMapping = mappings[instance] else {
                 fatalError("Cannot find mapping for \(instance)")
             }
@@ -128,6 +129,35 @@ extension Architecture {
                 )
             )
         }
+        let sortedArrangements = subArrangements.sorted {
+            let lhsName = $0.value.entity.name
+            let rhsName = $1.value.entity.name
+            guard lhsName == rhsName else {
+                return lhsName < rhsName
+            }
+            return $0.key < $1.key
+        }
+        let arrangementMappings = Dictionary(
+            uniqueKeysWithValues: arrangement.arrangements.map {
+                ($0.name, $1)
+            }
+        )
+        let subArrangementBlocks: [AsynchronousBlock] = sortedArrangements.map { instance, rep in
+            guard let mappings = arrangementMappings[instance] else {
+                fatalError("Cannot find mapping for sub-arrangement \(instance)")
+            }
+            let externalMaps = rep.entity.port.signals.map {
+                VariableMap(name: $0.name, mapping: mappings)
+            }
+            return AsynchronousBlock.component(
+                block: ComponentInstantiation(
+                    label: instance,
+                    name: rep.entity.name,
+                    port: PortMap(variables: externalMaps)
+                )
+            )
+        }
+        let blocks = machineBlocks + subArrangementBlocks
         self.init(
             body: blocks.count == 1 ? blocks[0] : .blocks(blocks: blocks),
             entity: name,
@@ -163,6 +193,35 @@ extension VariableMap {
         }
         self.init(
             lhs: .variable(reference: .variable(name: portName)),
+            rhs: .expression(
+                value: .reference(
+                    variable: .variable(
+                        reference: .variable(name: variableMapping.source)
+                    )
+                )
+            )
+        )
+    }
+
+    /// Create a variable map from an arrangement mapping.
+    /// - Parameters:
+    ///   - name: The name of the variable to map.
+    ///   - mapping: The arrangement mapping to use.
+    ///   - isExternal: Whether the variable is an external signal.
+    @inlinable
+    init(name: VariableName, mapping: ArrangementMapping) {
+        // swiftlint:disable:next force_unwrapping
+        guard
+            let variableMapping = mapping.mappings.first(where: { $0.destination == name })
+        else {
+            self.init(
+                lhs: .variable(reference: .variable(name: name)),
+                rhs: .open
+            )
+            return
+        }
+        self.init(
+            lhs: .variable(reference: .variable(name: name)),
             rhs: .expression(
                 value: .reference(
                     variable: .variable(

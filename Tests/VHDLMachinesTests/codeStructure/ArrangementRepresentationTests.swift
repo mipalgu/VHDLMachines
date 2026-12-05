@@ -59,6 +59,8 @@ import Testing
 @testable import VHDLMachines
 import VHDLParsing
 
+// swiftlint:disable type_body_length
+
 /// Test class for ``ArrangementRepresentation``.
 @Suite
 struct ArrangementRepresentationTests {
@@ -72,7 +74,8 @@ struct ArrangementRepresentationTests {
         Architecture(
             arrangement: arrangement,
             machines: machinesDictionary,
-            name: .arrangement1
+            name: .arrangement1,
+            subArrangements: [:]
         )!
         // swiftlint:enable force_unwrapping
     }
@@ -91,7 +94,8 @@ struct ArrangementRepresentationTests {
             machines: machines,
             entity: entity,
             architecture: architecture,
-            includes: includes
+            includes: includes,
+            subArrangements: []
         )
     }
 
@@ -131,6 +135,30 @@ struct ArrangementRepresentationTests {
         ArrangementRepresentation(arrangement: arrangement, name: .arrangement1)!
     }
 
+    /// An arrangement containing `arrangement` as a child.
+    var arrangementWithSubArrangement: Arrangement {
+        // swiftlint:disable force_unwrapping
+        let instance = ArrangementInstance(
+            name: VariableName(rawValue: "subArrangement")!,
+            type: .arrangement1
+        )
+        let mapping = ArrangementMapping(
+            arrangement: arrangement,
+            with: [
+                VariableMapping(source: .clk, destination: .clk),
+                VariableMapping(source: .y, destination: .y),
+            ]
+        )!
+        return Arrangement(
+            mappings: [:],
+            externalSignals: [PortSignal(type: .stdLogic, name: .y, mode: .output)],
+            signals: [],
+            clocks: [Clock(name: .clk, frequency: 50, unit: .MHz)],
+            arrangements: [instance: mapping]
+        )!
+        // swiftlint:enable force_unwrapping
+    }
+
     /// Initialise the arrangement before every test.
     init() {
         self.arrangement = .testArrangement
@@ -155,6 +183,70 @@ struct ArrangementRepresentationTests {
         )
     }
 
+    /// Test the public initialiser creates sub-arrangement representations.
+    @Test
+    func testSubArrangementRepresentations() {
+        let parentArrangement = arrangementWithSubArrangement
+        guard
+            let parentRepresentation = ArrangementRepresentation(
+                arrangement: parentArrangement,
+                name: .arrangement1
+            )
+        else {
+            Issue.record("Failed to create arrangement representation with a sub-arrangement.")
+            return
+        }
+        #expect(parentRepresentation.subArrangements.count == 1)
+        #expect(parentRepresentation.subArrangements.first?.name == .arrangement1)
+        #expect(parentRepresentation.subArrangements.first?.arrangement == arrangement)
+    }
+
+    /// Test the public initialiser fails if a sub-arrangement cannot be represented.
+    @Test
+    func testSubArrangementRepresentationFailureReturnsNil() {
+        #expect(
+            ArrangementRepresentation(
+                arrangement: arrangementWithSubArrangement,
+                name: .arrangement1
+            ) { _, _ in nil } == nil
+        )
+    }
+
+    /// Test equal representations behave correctly in a hash-based collection.
+    @Test
+    func testHashableConformance() {
+        let parentArrangement = arrangementWithSubArrangement
+        guard
+            let first = ArrangementRepresentation(arrangement: parentArrangement, name: .arrangement1),
+            let second = ArrangementRepresentation(arrangement: parentArrangement, name: .arrangement1)
+        else {
+            Issue.record("Failed to create arrangement representations for Hashable test.")
+            return
+        }
+        #expect(first == second)
+        #expect(Set([first, second]).count == 1)
+    }
+
+    /// Test encoding and decoding preserves nested arrangement representations.
+    @Test
+    func testCodableConformance() throws {
+        let parentArrangement = arrangementWithSubArrangement
+        guard
+            let representation = ArrangementRepresentation(
+                arrangement: parentArrangement,
+                name: .arrangement1
+            )
+        else {
+            Issue.record("Failed to create arrangement representation for Codable test.")
+            return
+        }
+        let data = try JSONEncoder().encode(representation)
+        let decoded = try JSONDecoder().decode(ArrangementRepresentation.self, from: data)
+        #expect(decoded == representation)
+        #expect(decoded.subArrangements.count == 1)
+        #expect(decoded.subArrangements.first?.arrangement == arrangement)
+    }
+
     /// Test property init sets stored-properties correctly.
     @Test
     func testPropertyInit() {
@@ -173,11 +265,12 @@ struct ArrangementRepresentationTests {
             machines: arrangement.machines,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals + [LocalSignal(type: .stdLogic, name: .clk)],
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         #expect(ArrangementRepresentation(arrangement: arrangement2, name: .arrangement1) == nil)
         var mappings = arrangement.machines
-        mappings[MachineInstance(name: .pingMachine, type: .pingMachine)] = MachineMapping(
+        mappings[LLFSMInstance(name: .pingMachine, type: .pingMachine)] = MachineMapping(
             machine: PingPongArrangement().pingMachine,
             mappings: [
                 VariableMapping(source: .clk, destination: .clk),
@@ -189,7 +282,8 @@ struct ArrangementRepresentationTests {
             machines: mappings,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         #expect(ArrangementRepresentation(arrangement: arrangement3, name: .arrangement1) == nil)
     }
@@ -201,7 +295,8 @@ struct ArrangementRepresentationTests {
             machines: arrangement.machines,
             externalSignals: arrangement.externalSignals,
             signals: arrangement.signals,
-            clocks: arrangement.clocks
+            clocks: arrangement.clocks,
+            arrangements: [:]
         )
         #expect(
             ArrangementRepresentation(arrangement: arrangement2, name: .arrangement1) { _, _ in nil } == nil
@@ -218,4 +313,139 @@ struct ArrangementRepresentationTests {
         )
     }
 
+    // swiftlint:disable function_body_length
+
+    /// The Raw VHDL is generated correctly.
+    @Test
+    func testRawVHDL() {
+        guard
+            let pingMapping = arrangement.machines[LLFSMInstance(name: .pingMachine, type: .pingMachine)],
+            let pongMapping = arrangement.machines[LLFSMInstance(name: .pongMachine, type: .pongMachine)]
+        else {
+            Issue.record("Failed to find machine mappings for sub-arrangements.")
+            return
+        }
+        let pingMachineInstance = LLFSMInstance(name: .pingMachine, type: .pingMachine)
+        let pongMachineInstance = LLFSMInstance(name: .pongMachine, type: .pongMachine)
+        let pingSubArrangement = Arrangement(
+            machines: [pingMachineInstance: pingMapping],
+            externalSignals: arrangement.externalSignals,
+            signals: arrangement.signals,
+            clocks: arrangement.clocks,
+            arrangements: [:]
+        )
+        let pongSubArrangement = Arrangement(
+            machines: [pongMachineInstance: pongMapping],
+            externalSignals: arrangement.externalSignals,
+            signals: arrangement.signals,
+            clocks: arrangement.clocks,
+            arrangements: [:]
+        )
+        // swiftlint:disable force_unwrapping
+        let pingSubArrangementInstance = ArrangementInstance(
+            name: .x,
+            type: VariableName(rawValue: "PingSubArrangement")!
+        )
+        let pongSubArrangementInstance = ArrangementInstance(
+            name: .xx,
+            type: VariableName(rawValue: "PongSubArrangement")!
+        )
+        // swiftlint:enable force_unwrapping
+        let parentPingInstance = LLFSMInstance(name: .testMachine, type: .pingMachine)
+        let parentPongInstance = LLFSMInstance(name: .state0, type: .pongMachine)
+        guard
+            let pingSubMapping = ArrangementMapping(
+                arrangement: pingSubArrangement,
+                with: [
+                    VariableMapping(source: .clk, destination: .clk),
+                    VariableMapping(source: .y, destination: .y),
+                ]
+            ),
+            let pongSubMapping = ArrangementMapping(
+                arrangement: pongSubArrangement,
+                with: [
+                    VariableMapping(source: .clk, destination: .clk),
+                    VariableMapping(source: .y, destination: .y),
+                ]
+            ),
+            let parentArrangement = Arrangement(
+                mappings: [
+                    parentPingInstance: pingMapping,
+                    parentPongInstance: pongMapping,
+                ],
+                externalSignals: arrangement.externalSignals,
+                signals: arrangement.signals,
+                clocks: arrangement.clocks,
+                arrangements: [
+                    pingSubArrangementInstance: pingSubMapping,
+                    pongSubArrangementInstance: pongSubMapping,
+                ]
+            ),
+            let parentRepresentation = ArrangementRepresentation(
+                arrangement: parentArrangement,
+                name: .arrangement1
+            )
+        else {
+            Issue.record("Failed to create arrangement representation with a sub-arrangement.")
+            return
+        }
+        let file = parentRepresentation.file.rawValue
+        let expected = """
+            library IEEE;
+            use IEEE.std_logic_1164.all;
+            use IEEE.math_real.all;
+
+            entity Arrangement1 is
+                port(
+                    clk: in std_logic;
+                    y: out std_logic
+                );
+            end Arrangement1;
+
+            architecture Behavioral of Arrangement1 is
+                signal ping: std_logic;
+                signal pong: std_logic;
+                component PingMachine is
+                    port(
+                        clk: in std_logic;
+                        EXTERNAL_ping: out std_logic;
+                        EXTERNAL_pong: in std_logic
+                    );
+                end component;
+                component PongMachine is
+                    port(
+                        clk: in std_logic;
+                        EXTERNAL_ping: in std_logic;
+                        EXTERNAL_pong: out std_logic
+                    );
+                end component;
+            begin
+                TestMachine: component PingMachine port map (
+                    clk => clk,
+                    EXTERNAL_ping => ping,
+                    EXTERNAL_pong => pong
+                );
+                State0: component PongMachine port map (
+                    clk => clk,
+                    EXTERNAL_ping => ping,
+                    EXTERNAL_pong => pong
+                );
+                x: component PingSubArrangement port map (
+                    clk => clk,
+                    y => y
+                );
+                xx: component PongSubArrangement port map (
+                    clk => clk,
+                    y => y
+                );
+            end Behavioral;
+
+            """
+        #expect(file == expected)
+    }
+
+    // swiftlint:enable function_body_length
+
 }
+
+// swiftlint:enable type_body_length
