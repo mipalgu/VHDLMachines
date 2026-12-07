@@ -412,11 +412,23 @@ struct ArrangementRepresentationTests {
                         EXTERNAL_pong: in std_logic
                     );
                 end component;
+                component PingSubArrangement is
+                    port(
+                        clk: in std_logic;
+                        y: out std_logic
+                    );
+                end component;
                 component PongMachine is
                     port(
                         clk: in std_logic;
                         EXTERNAL_ping: in std_logic;
                         EXTERNAL_pong: out std_logic
+                    );
+                end component;
+                component PongSubArrangement is
+                    port(
+                        clk: in std_logic;
+                        y: out std_logic
                     );
                 end component;
             begin
