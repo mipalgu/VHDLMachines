@@ -80,7 +80,7 @@ extension Architecture {
             return nil
         }
         var foundEntities: Set<VariableName> = []
-        let entities = machines.map { $1.entity }
+        let entities = (machines.map { $1.entity } + subArrangements.map { $1.entity })
             .filter {
                 guard !foundEntities.contains($0.name) else {
                     return false
